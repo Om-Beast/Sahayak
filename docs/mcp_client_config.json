@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "sahayak-hr-db": {
+      "command": "python",
+      "args": ["-m", "app.mcp_server.server"],
+      "cwd": "/path/to/sahayak",
+      "env": { "SAHAYAK_DATABASE_URL": "postgresql://postgres:postgres@localhost:5432/helpdesk" }
+    }
+  }
+}

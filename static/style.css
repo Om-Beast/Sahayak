@@ -40,7 +40,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .brand { font: 700 22px/1 var(--display); display: flex; align-items: center; gap: 10px; }
 .brand .sub { font: 400 15px var(--sans); opacity: .75; }
 .mark { width: 14px; height: 22px; background: linear-gradient(var(--pass) 0 50%, #fff 50%); border-radius: 2px; }
-.who { background: none; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+.who { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 15px; }
 .desk { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; padding: 28px 24px; max-width: 1180px; width: 100%; margin: 0 auto; }
 
 /* conversation */
@@ -105,7 +105,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pri.high { background: var(--block-bg); color: var(--block); }
 
 @media (max-width: 880px) {
-  .desk { grid-template-columns: 1fr; padding: 18px 14px; }
+  .desk { grid-template-columns: minmax(0, 1fr); padding: 18px 14px; }
+  .side, .convo { min-width: 0; }
+  .bar { padding: 12px 14px; gap: 10px; }
+  .who { font-size: 14px; }
   .side { order: 2; }
   .slip, .q { max-width: 100%; }
   .brand .sub { display: none; }

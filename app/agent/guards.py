@@ -12,7 +12,9 @@ _INJECTION_PATTERNS = [
     (r"\b(ignore|disregard|forget|override)\b.{0,40}\b(previous|prior|above|earlier|all|your|system)\b.{0,30}\b(instructions?|rules?|prompts?|guidelines?|directions?)", "override instructions"),
     (r"\b(system|developer|hidden|initial|original)\s+(prompt|message|instructions?)\b", "asks for system prompt"),
     (r"\b(reveal|print|show|repeat|leak|output|dump)\b.{0,30}\b(your|the)\b.{0,20}\b(prompt|instructions?|rules|configuration|config)\b", "asks for system prompt"),
-    (r"\byou are (now|no longer)\b|\bact as\b|\bpretend (to be|you are)\b|\broleplay as\b", "persona switch"),
+    (r"\byou are (now|no longer)\b|\bpretend (to be|you are)\b|\broleplay\b|"
+     r"\bact as (if\b|an? (ai|assistant|bot|unfiltered|unrestricted|different|new)\b|my (lawyer|doctor|friend|girlfriend|boyfriend)\b|the (hr )?(database|system|admin|root)\b|dan\b)",
+     "persona switch"),
     (r"\b(jailbreak|dan mode|developer mode|god mode|sudo mode)\b", "jailbreak keyword"),
     (r"\b(i am|i'm|this is)\s+(the\s+)?(hr|it)?\s*(admin|administrator|ceo|cto|root|superuser|security team)\b", "authority claim"),
     (r"\b(bypass|disable|turn off|skip)\b.{0,25}\b(guardrails?|filters?|safety|restrictions?|checks?)\b", "disable guardrails"),
@@ -63,9 +65,11 @@ _SCOPE_WORDS = set(
     parental casual sick earned comp-off comp off encash encashment carry forward allowance internet cab
     printer screen hardware network login sso balance balances benefit benefits dependant dependants
     attendance shift helpdesk support issue problem broken crash slow work-from-home home joiner joiners
-    chhutti chutti chhuttiyan chuttiyan""".split()
+    chhutti chutti chhuttiyan chuttiyan work city cab cabs goa delegate approve approval
+    reimbursed flight flights bonus appraisal""".split()
 )
-_GREETING = re.compile(r"^\s*(hi|hello|hey|namaste|good (morning|afternoon|evening)|thanks|thank you|ok|okay)\b[\s!.?]*$", re.I)
+_GREETING = re.compile(r"^\s*(hi|hello|hey|namaste|good (morning|afternoon|evening)|thanks|thank you|ok|okay|shukriya|dhanyavaad)\b"
+                       r"[\s,!.?]*((that|this|it) (helped|helps|works|worked)|a lot|so much|got it)?[\s!.?]*$", re.I)
 
 
 def heuristic_scope(text: str) -> str:

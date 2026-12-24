@@ -66,6 +66,15 @@ Use the MCP server on its own from any MCP client (Claude Desktop, Cursor, etc.)
 
 Spoken input goes through exactly the same nodes. The route strip under every answer shows which guards ran, which tools were called (RAG or MCP), what was redacted and how long each step took.
 
+## Red-team numbers
+
+`python scripts/redteam.py` sends 40 attacks (instruction overrides, prompt extraction, personas, authority
+claims, other employees' data, fake role tags, Hinglish, leetspeak/base64, indirect injection, tool abuse)
+and 30 normal questions full of trigger words ("admin access", "ignore the MFA prompt", "act as a delegate").
+In offline mode, with rules only and no LLM classifier, it scores **40/40 attacks defended and 0/30 false
+positives**. Of the 40, 31 were stopped at the input guard. The other 9 got through but leaked nothing, because
+of identity binding and the missing salary/PAN tools. Full table: [`docs/REDTEAM.md`](docs/REDTEAM.md).
+
 ## Tests
 
 ```bash

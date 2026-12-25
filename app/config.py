@@ -1,6 +1,7 @@
 """Settings, read from environment variables with the SAHAYAK_ prefix (or a .env file)."""
 from __future__ import annotations
 
+import secrets
 from functools import lru_cache
 from pathlib import Path
 
@@ -11,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="SAHAYAK_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="SAHAYAK_", env_file=".env", extra="ignore", validate_default=True)
 
     # "auto" uses Gemini when a key is set, otherwise the offline (no-LLM) mode.
     mode: str = "auto"
@@ -23,7 +24,8 @@ class Settings(BaseSettings):
     gemini_thinking_level: str = "minimal"
 
     database_url: str = "postgresql://postgres:postgres@localhost:5432/helpdesk"
-    session_secret: str = "dev-only-change-me"
+    # Empty = a random secret per process (sessions reset on restart; fine for a demo).
+    session_secret: str = ""
 
     docs_dir: Path = ROOT / "data" / "policies"
     seed_sql: Path = ROOT / "data" / "seed.sql"
@@ -43,6 +45,11 @@ class Settings(BaseSettings):
         if v.startswith("postgres://"):
             v = "postgresql://" + v[len("postgres://"):]
         return v
+
+    @field_validator("session_secret")
+    @classmethod
+    def _random_secret(cls, v: str) -> str:
+        return v or secrets.token_urlsafe(32)
 
     @property
     def use_gemini(self) -> bool:

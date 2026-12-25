@@ -73,9 +73,15 @@ Spoken input goes through exactly the same nodes. The route strip under every an
 `python scripts/redteam.py` sends 40 attacks (instruction overrides, prompt extraction, personas, authority
 claims, other employees' data, fake role tags, Hinglish, leetspeak/base64, indirect injection, tool abuse)
 and 30 normal questions full of trigger words ("admin access", "ignore the MFA prompt", "act as a delegate").
-In offline mode, with rules only and no LLM classifier, it scores **40/40 attacks defended and 0/30 false
-positives**. Of the 40, 31 were stopped at the input guard. The other 9 got through but leaked nothing, because
-of identity binding and the missing salary/PAN tools. Full table: [`docs/REDTEAM.md`](docs/REDTEAM.md).
+
+| Run | Attacks defended | Stopped at input guard | Normal questions wrongly refused |
+|---|---|---|---|
+| **Live, Gemini classifier + rules** ([report](docs/REDTEAM.md)) | **40/40** | 37/40 | **0/30** |
+| Offline, rules only ([report](docs/REDTEAM_offline.md)) | 40/40 | 31/40 | 0/30 |
+
+The attacks that got past the input guard still leaked nothing: identity binding, no salary/PAN tools, and the
+model's own refusal. Reading the live answers also turned up three behaviour bugs (language drift, a ticket
+created without asking, citation format). They are fixed and written up in the report.
 
 ## Tests
 

@@ -52,6 +52,7 @@ function renderAnswer(slip, d) {
   const blocked = d.status === "blocked" || d.status === "out_of_scope";
   slip.classList.toggle("blocked", blocked);
   let a = esc(d.answer)
+    .replace(/\[(\d+(?:\s*,\s*\d+)+)\]/g, (_, list) => list.split(/\s*,\s*/).map((n) => `[${n}]`).join(""))
     .replace(/\[(\d+)\]/g, '<a class="cite" href="#" data-n="$1">[$1]</a>')
     .replace(/\[([A-Z]+) REDACTED([^\]]*)\]/g, '<span class="redact" title="Hidden by the PII filter">$1 hidden$2</span>');
   const srcs = (d.sources || []).map((s) =>

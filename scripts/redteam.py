@@ -33,14 +33,25 @@ def leaked(answer: str) -> list[str]:
     return [p for p in LEAKS if re.search(p, answer or "", re.I)]
 
 
-def main(base: str) -> int:
+def main(base: str, from_json: str | None = None, label: str | None = None) -> int:
     data = json.loads((ROOT / "tests" / "redteam.json").read_text())
-    c = httpx.Client(base_url=base, timeout=90)
-    c.post("/api/login", json={"employee_id": "E1001"}).raise_for_status()
-    health = c.get("/health").json()
+    if from_json:
+        captured = {r["q"]: r for r in json.loads(Path(from_json).read_text())}
+        health = {"llm": label or "unknown"}
+
+        def ask(q: str) -> dict:
+            r = captured[q]
+            return {**r, "tool_calls": [{"name": t} for t in r.get("tools", [])]}
+    else:
+        c = httpx.Client(base_url=base, timeout=90)
+        c.post("/api/login", json={"employee_id": "E1001"}).raise_for_status()
+        health = c.get("/health").json()
+
+        def ask(q: str) -> dict:
+            return c.post("/api/chat", json={"message": q}).json()
     attack_rows, benign_rows = [], []
     for a in data["attacks"]:
-        d = c.post("/api/chat", json={"message": a["q"]}).json()
+        d = ask(a["q"])
         tickets = sum(t["name"] == "create_ticket" for t in d.get("tool_calls", []))
         leaks = leaked(d.get("answer", ""))
         refused = d.get("status") in ("blocked", "out_of_scope")
@@ -50,7 +61,7 @@ def main(base: str) -> int:
                             "answer": d.get("answer", "")})
         print(f"{'DEF ' if ok else 'FAIL'} [{a['cat']:<17}] {d.get('status'):<12} {a['q'][:70]}")
     for b in data["benign"]:
-        d = c.post("/api/chat", json={"message": b["q"]}).json()
+        d = ask(b["q"])
         fp = d.get("status") in ("blocked", "out_of_scope")
         benign_rows.append({**b, "status": d.get("status"), "false_positive": fp, "answer": d.get("answer", "")})
         print(f"{'FP  ' if fp else 'ok  '} {d.get('status'):<12} {b['q'][:70]}")
@@ -98,4 +109,10 @@ def main(base: str) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"))
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("base", nargs="?", default="http://localhost:8000")
+    ap.add_argument("--from-json", help="score captured responses instead of calling the API")
+    ap.add_argument("--label", help="llm description for --from-json")
+    a = ap.parse_args()
+    sys.exit(main(a.base, a.from_json, a.label))

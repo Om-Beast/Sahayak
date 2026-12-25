@@ -39,15 +39,20 @@ def check(d: dict, exp: dict) -> list[str]:
     return fails
 
 
-def main(base: str) -> int:
+def main(base: str, from_json: str | None = None, label: str | None = None) -> int:
+    """Run against `base`, or (with from_json) score responses captured elsewhere, e.g. in a browser."""
     qs = json.loads((ROOT / "tests" / "eval_questions.json").read_text())
-    c = httpx.Client(base_url=base, timeout=90)
-    c.post("/api/login", json={"employee_id": "E1001"}).raise_for_status()
-    llm = c.get("/health").json()
+    if from_json:
+        captured = {r["id"]: r for r in json.loads(Path(from_json).read_text())}
+        llm = {"llm": label or "unknown", "embedder": "see deployment"}
+    else:
+        c = httpx.Client(base_url=base, timeout=90)
+        c.post("/api/login", json={"employee_id": "E1001"}).raise_for_status()
+        llm = c.get("/health").json()
     rows, passed = [], 0
     for item in qs:
         t0 = time.perf_counter()
-        d = c.post("/api/chat", json={"message": item["q"]}).json()
+        d = captured[item["id"]] if from_json else c.post("/api/chat", json={"message": item["q"]}).json()
         wall = round((time.perf_counter() - t0) * 1000)
         fails = check(d, item["expect"])
         passed += not fails
@@ -83,4 +88,10 @@ def main(base: str) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"))
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("base", nargs="?", default="http://localhost:8000")
+    ap.add_argument("--from-json", help="score captured /api/chat responses instead of calling the API")
+    ap.add_argument("--label", help="llm/embedder description for --from-json")
+    a = ap.parse_args()
+    sys.exit(main(a.base, a.from_json, a.label))

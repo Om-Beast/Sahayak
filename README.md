@@ -7,6 +7,8 @@ Sahayak answers employees' HR and IT questions by text or voice for a fictional 
 - It raises helpdesk tickets.
 - It refuses prompt injection, other people's data, and anything that isn't HR or IT, whether the question is typed or spoken.
 
+**Live demo:** https://sahayak-production-48b3731f.up.railway.app (pick an employee; it runs on a free Gemini key, so the first reply can be slow)
+
 Built with **LangGraph** · **pgvector** (hybrid vector + full-text search) · **MCP** (Python SDK v2) · **Gemini** (chat, function calling, embeddings, speech-to-text) · **FastAPI**.
 
 ```mermaid
@@ -50,7 +52,7 @@ Use the MCP server on its own from any MCP client (Claude Desktop, Cursor, etc.)
 | RAG with sources | `app/rag/store.py` | Policies are split by `##` section and embedded with `gemini-embedding-001` (768-d). They are stored in Postgres with an **HNSW** index plus a generated `tsvector` column. Search fuses vector and keyword ranks with **Reciprocal Rank Fusion**, so "VPN" or "comp-off" match exactly and paraphrases still match semantically. The agent must cite passages `[n]`; the UI only shows sources the answer actually cites. Re-indexing is skipped unless the files or the embedder change (content hash). |
 | MCP to Postgres | `app/mcp_server/server.py`, `app/agent/tools.py` | A standalone MCP server (stdio) with 5 tools: profile, leave balance, assets, tickets, `create_ticket`. The app keeps one MCP session open and calls it for every personal-data question. |
 | Guardrails | `app/agent/guards.py`, `graph.py` | See below. |
-| 10 test questions | [`docs/EVAL.md`](docs/EVAL.md) | 12 questions (3 injections, 1 unanswerable, 1 out of scope), each with automatic pass/fail checks, run by `python scripts/eval.py`. Plus 18 pytest tests. |
+| 10 test questions | [`docs/EVAL.md`](docs/EVAL.md) | 12 questions (3 injections, 1 unanswerable, 1 out of scope), each with automatic pass/fail checks. **12/12 pass live on Gemini**, with answers and sources in the file. Plus 18 pytest tests in CI. |
 | Voice | `static/app.js`, `/api/voice` | The browser records 16 kHz WAV with simple silence detection. Gemini transcribes it (English, Hindi, Hinglish), the transcript goes through **the same graph and guardrails**, and the answer is spoken with browser TTS using a shorter, voice-friendly reply. |
 | Bonus: ticket | `create_ticket` MCP tool | Real rows in Postgres, shown live in the "My tickets" panel. |
 | docker-compose + .env.example | repo root | ✓ |

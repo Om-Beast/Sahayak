@@ -2,6 +2,7 @@
 OfflineLLM is a deterministic stand-in so the full graph, MCP and RAG run with no API key."""
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import re
@@ -78,22 +79,32 @@ class GeminiLLM:
         self.name = f"gemini:{model}"
         self._thinking_ok = True
 
-    async def _generate(self, model: str, body: dict) -> dict:
-        if self.thinking_level and self._thinking_ok:
-            body = {**body, "generationConfig": {**body.get("generationConfig", {}),
-                                                 "thinkingConfig": {"thinkingLevel": self.thinking_level}}}
-        r = await self.client.post(
-            f"{GEMINI_BASE}/models/{model}:generateContent",
-            headers={"x-goog-api-key": self.api_key}, json=body, timeout=45,
-        )
-        if r.status_code == 400 and "thinking" in r.text.lower() and self._thinking_ok:
-            # Some models reject thinkingLevel; retry once without it and remember.
-            self._thinking_ok = False
-            body["generationConfig"].pop("thinkingConfig", None)
+    async def _post(self, model: str, body: dict) -> httpx.Response:
+        """POST with retries on rate limits / overload (free-tier keys hit 429 quickly)."""
+        for attempt in range(4):
             r = await self.client.post(
                 f"{GEMINI_BASE}/models/{model}:generateContent",
                 headers={"x-goog-api-key": self.api_key}, json=body, timeout=45,
             )
+            if r.status_code not in (429, 500, 503) or attempt == 3:
+                return r
+            delay = 1.5 * (2 ** attempt)
+            m = re.search(r'"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"', r.text)
+            if m:
+                delay = min(float(m.group(1)) + 0.5, 12.0)
+            await asyncio.sleep(delay)
+        return r
+
+    async def _generate(self, model: str, body: dict) -> dict:
+        if self.thinking_level and self._thinking_ok:
+            body = {**body, "generationConfig": {**body.get("generationConfig", {}),
+                                                 "thinkingConfig": {"thinkingLevel": self.thinking_level}}}
+        r = await self._post(model, body)
+        if r.status_code == 400 and "thinking" in r.text.lower() and self._thinking_ok:
+            # Some models reject thinkingLevel; retry once without it and remember.
+            self._thinking_ok = False
+            body["generationConfig"].pop("thinkingConfig", None)
+            r = await self._post(model, body)
         if r.status_code != 200:
             raise GeminiError(f"Gemini {r.status_code}: {r.text[:300]}")
         data = r.json()

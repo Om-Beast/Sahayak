@@ -166,8 +166,10 @@ async def run_turn(request: Request, text: str, source: str) -> dict:
         })
     except Exception as e:
         log.exception("turn failed")
-        return {"status": "error", "answer": "Something went wrong on my side. Please try again.",
-                "speak": "Something went wrong. Please try again.", "error": type(e).__name__,
+        busy = "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e)
+        msg = ("The AI service is busy right now (rate limit). Please try again in a minute."
+               if busy else "Something went wrong on my side. Please try again.")
+        return {"status": "error", "answer": msg, "speak": msg, "error": "rate_limited" if busy else type(e).__name__,
                 "sources": [], "trace": [], "tool_calls": [], "redactions": []}
     if out.get("status") == "ok":
         history.append({"role": "user", "content": text})
